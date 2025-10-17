@@ -19,6 +19,23 @@ class _TaskEditScreenState extends State<TaskEditScreen> {
   String? _title;
   String? _desc;
   final _commentCtrl = TextEditingController();
+  @override
+  @override
+  void initState() {
+    super.initState();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final args = ModalRoute.of(context)!.settings.arguments as Map<String, dynamic>;
+      final projectId = args['projectId'] as String;
+      final taskId = args['taskId'] as String;
+
+      // Load all tasks for this project
+      context.read<TaskBloc>().add(LoadTasks(projectId));
+
+      // Load comments for this specific task
+      context.read<CommentBloc>().add(LoadComments(taskId));
+    });
+  }
 
   @override
   void dispose() {

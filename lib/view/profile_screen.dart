@@ -5,78 +5,118 @@ import '../bloc/auth/auth_bloc.dart';
 class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final authBloc = context.watch<AuthBloc>();
-    final auth = authBloc.state;
-
     return Scaffold(
       backgroundColor: Colors.grey[100],
       body: SafeArea(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24.0),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                CircleAvatar(
-                  radius: 50,
-                  backgroundColor: Colors.teal[100],
-                  child: Icon(Icons.person, size: 50, color: Colors.teal),
-                ),
-                SizedBox(height: 16),
-                Text(
-                  auth.name.isEmpty ? 'No user' : auth.name,
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                ),
-                SizedBox(height: 8),
-                Text(
-                  'Role: ${auth.role}',
-                  style: TextStyle(fontSize: 16, color: Colors.black54),
-                ),
-                SizedBox(height: 24),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.teal,
-                        padding:
-                        const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8)),
+        child: BlocBuilder<AuthBloc, AuthState>(
+          builder: (context, auth) {
+            return SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                children: [
+                  // Avatar
+                  CircleAvatar(
+                    radius: 50,
+                    backgroundColor: Colors.teal[100],
+                    child: Icon(Icons.person, size: 50, color: Colors.teal),
+                  ),
+                  SizedBox(height: 16),
+                  Text(
+                    auth.name.isNotEmpty ? auth.name : 'No Name',
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                  ),
+                  SizedBox(height: 8),
+                  Text(
+                    auth.role.isNotEmpty ? auth.role : 'Member',
+                    style: TextStyle(fontSize: 16, color: Colors.black54),
+                  ),
+                  SizedBox(height: 24),
+
+                  // Info card
+                  Card(
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12)),
+                    elevation: 2,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _infoRow('Name', auth.name.isNotEmpty ? auth.name : '-'),
+                          Divider(),
+                          _infoRow('Phone', auth.phone.isNotEmpty ? auth.phone : '-'),
+                          Divider(),
+                          _infoRow('Role', auth.role.isNotEmpty ? auth.role : '-'),
+                        ],
                       ),
-                      onPressed: () => _showEditProfileDialog(context, authBloc),
-                      child: Text('Edit Profile', style: TextStyle(fontSize: 16)),
                     ),
-                    SizedBox(width: 16),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.redAccent,
-                        padding:
-                        const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8)),
+                  ),
+                  SizedBox(height: 24),
+
+                  // Buttons
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      ElevatedButton.icon(
+                        icon: Icon(Icons.edit),
+                        label: Text('Edit Profile'),
+                        style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.teal,
+                            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8))),
+                        onPressed: () => _showEditProfileDialog(context),
                       ),
-                      onPressed: () {
-                        context.read<AuthBloc>().add(Logout());
-                        Navigator.pushReplacementNamed(context, '/');
-                      },
-                      child: Text('Logout', style: TextStyle(fontSize: 16)),
-                    ),
-                  ],
-                )
-              ],
-            ),
-          ),
+                      SizedBox(width: 16),
+                      ElevatedButton.icon(
+                        icon: Icon(Icons.logout),
+                        label: Text('Logout'),
+                        style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.redAccent,
+                            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                            shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8))),
+                        onPressed: () {
+                          context.read<AuthBloc>().add(Logout());
+                          Navigator.pushReplacementNamed(context, '/login');
+                        },
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          },
         ),
       ),
     );
   }
 
-  void _showEditProfileDialog(BuildContext context, AuthBloc authBloc) {
+  Widget _infoRow(String title, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          Expanded(
+            flex: 3,
+            child: Text(title, style: TextStyle(fontWeight: FontWeight.bold)),
+          ),
+          Expanded(
+            flex: 5,
+            child: Text(value),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showEditProfileDialog(BuildContext context) {
+    final authBloc = context.read<AuthBloc>();
     final auth = authBloc.state;
+
     final nameCtrl = TextEditingController(text: auth.name);
     final phoneCtrl = TextEditingController();
-    String role = auth.role.isEmpty ? 'Member' : auth.role;
+    String role = auth.role.isNotEmpty ? auth.role : 'Member';
 
     showDialog(
       context: context,
@@ -116,8 +156,11 @@ class ProfileScreen extends StatelessWidget {
             TextButton(
               onPressed: () {
                 final newName = nameCtrl.text.trim();
-                // final phone = phoneCtrl.text.trim(); // save if needed
-                authBloc.add(LoginAs(role, newName));
+                final phone = phoneCtrl.text.trim();
+
+                // Emit new AuthState with updated info
+                authBloc.add(LoginAs(role, newName, phone: phone));
+
                 Navigator.pop(ctx);
               },
               child: Text('Save'),

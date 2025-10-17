@@ -11,6 +11,7 @@ import 'routes.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await DBService.init();
+  // await Firebase.initializeApp();
 
   runApp(
     MultiBlocProvider(
